@@ -87,6 +87,26 @@ jobs:
 
       # The 'latest' tag is moved to the release commit before dispatching
       # (GITHUB_TOKEN cannot push tags whose commits contain workflow files).
+      - name: Prune stale assets from the 'latest' release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          tag = os.environ["TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          out = subprocess.run(["gh", "release", "view", "latest", "--repo", repo, "--json", "assets"],
+                               capture_output=True, text=True)
+          if out.returncode != 0:
+              print("no existing latest release"); raise SystemExit(0)
+          for asset in json.loads(out.stdout)["assets"]:
+              if tag not in asset["name"]:
+                  subprocess.run(["gh", "release", "delete-asset", "latest", asset["name"],
+                                  "--repo", repo, "--yes"], check=True)
+                  print("pruned", asset["name"])
+          PY
+
       - name: Publish 'latest' GitHub Release
         uses: softprops/action-gh-release@v2.6.2
         with:
