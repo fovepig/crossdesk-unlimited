@@ -85,14 +85,8 @@ jobs:
             signed). Linux: pick `crossdesk-linux-ARCH-VERSION.deb` or
             `crossdesk-virtual-desktop-xfce-linux-ARCH-VERSION.deb`.
 
-      - name: Update 'latest' tag
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin "refs/tags/${{ inputs.tag }}:refs/tags/${{ inputs.tag }}"
-          git tag -f latest "${{ inputs.tag }}"
-          git push origin refs/tags/latest --force
-
+      # The 'latest' tag is moved to the release commit before dispatching
+      # (GITHUB_TOKEN cannot push tags whose commits contain workflow files).
       - name: Publish 'latest' GitHub Release
         uses: softprops/action-gh-release@v2.6.2
         with:
