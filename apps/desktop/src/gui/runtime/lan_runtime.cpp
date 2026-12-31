@@ -128,8 +128,8 @@ void GuiRuntime::InitializeLan() {
     params.desktop_encoding_mode = config_center_->GetDesktopEncodingMode();
     params.video_content_type = MiniRtcVideoContentTypeScreenContent;
     params.video_quality = MiniRtcVideoQualityHigh;
-    // CrossDesk-Unlimited: bootstrap at the maximum 144 fps.
-    params.video_frame_rate = 144;
+    // CrossDesk-Unlimited: bootstrap at the maximum 300 fps.
+    params.video_frame_rate = 300;
     params.video_degradation_preference =
         MiniRtcVideoDegradationPreferenceMaintainResolution;
     params.on_receive_audio_buffer = PeerEventHandler::OnReceiveAudioBuffer;

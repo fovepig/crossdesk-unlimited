@@ -27,6 +27,7 @@
 #include "avt/svt_av1_encoder.h"
 #include "d3d11_capture_feedback.h"
 #include "encoder_input_timing.h"
+#include "video_frame_rate.h"
 #include "h264_bitstream_parser.h"
 #include "video_encoder_factory.h"
 #include "video_frame_cadence.h"
@@ -143,7 +144,8 @@ bool ValidConfig(const MediaCodecConfig& config) {
          config.init_width <= 8192 && config.init_height <= 8192 &&
          GetNv12FrameSize(config.init_width, config.init_height, &size) &&
          config.init_bitrate > 0 && config.max_bitrate > 0 &&
-         config.max_frame_rate > 0 && config.max_frame_rate <= 240 &&
+         config.max_frame_rate > 0 &&
+         config.max_frame_rate <= kMaxVideoFrameRate &&
          config.key_frame_interval > 0;
 }
 
@@ -2105,7 +2107,8 @@ int WmfVideoEncoder::SetTargetBitrate(int bitrate) {
 
 int WmfVideoEncoder::SetTargetFrameRate(int frame_rate) {
   if (WorkerStalled()) return -1;
-  if (frame_rate <= 0 || frame_rate > 240) return -1;
+  // CrossDesk-Unlimited: allow every tier up to 300 fps.
+  if (frame_rate <= 0 || frame_rate > kMaxVideoFrameRate) return -1;
   return impl_->worker_.Call([&] {
     if (impl_->fallback_) {
       const int result = impl_->fallback_->SetTargetFrameRate(frame_rate);
@@ -2140,7 +2143,7 @@ void WmfVideoEncoder::UpdateCaptureFrameRateLimit(int frame_rate) {
 
 int WmfVideoEncoder::SetInputFrameRate(int frame_rate) {
   if (WorkerStalled()) return -1;
-  if (frame_rate <= 0 || frame_rate > 240) return -1;
+  if (frame_rate <= 0 || frame_rate > kMaxVideoFrameRate) return -1;
   return impl_->worker_.Call([&] {
     if (!impl_->initialized_) return -1;
     const int fps = std::min(frame_rate, impl_->config_.max_frame_rate);

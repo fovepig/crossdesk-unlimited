@@ -417,8 +417,8 @@ struct RemoteSession {
   std::mutex video_settings_mutex_;
   ConfirmedVideoFrameRate confirmed_frame_rate_;
   // Requested and confirmed settings for this remote session only.
-  // CrossDesk-Unlimited default: High quality, 144 fps, frame-rate priority.
-  static constexpr VideoSettings kDefaultVideoSettings{2, 144, 0};
+  // CrossDesk-Unlimited default: High quality, 300 fps, frame-rate priority.
+  static constexpr VideoSettings kDefaultVideoSettings{2, 300, 0};
   VideoSettings video_settings_ = kDefaultVideoSettings;
   // The initial capability negotiation is automatic. Only later requests
   // come from the user's video settings menu.

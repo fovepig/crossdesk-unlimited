@@ -89,8 +89,8 @@ class ScreenCapturerWin : public ScreenCapturer {
 
  private:
   // Outlives each backend, including replacement sessions after fallback.
-  // CrossDesk-Unlimited: backend capture defaults to the 144 fps maximum.
-  const std::shared_ptr<std::atomic<int>> capture_frame_rate_ = std::make_shared<std::atomic<int>>(144);
+  // CrossDesk-Unlimited: backend capture defaults to the 300 fps maximum.
+  const std::shared_ptr<std::atomic<int>> capture_frame_rate_ = std::make_shared<std::atomic<int>>(300);
   std::atomic<const char*> delivered_method_{""};
   std::unique_ptr<ScreenCapturer> impl_;
   // A stalled DXGI worker may still own a duplication while WGC/GDI starts.

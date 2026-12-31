@@ -8,9 +8,12 @@
 #define _ENCODER_INPUT_TIMING_H_
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <optional>
+
+#include "video_frame_rate.h"
 
 namespace minirtc {
 
@@ -21,7 +24,9 @@ class EncoderInputCadence {
 public:
   std::optional<int> Observe(int64_t now_ms, int max_frame_rate,
                              std::optional<int> admission_frame_rate = std::nullopt) {
-    const int configured_ceiling = std::clamp(max_frame_rate, 1, 240);
+    // CrossDesk-Unlimited: cadence clamp follows the raised 300 fps ceiling.
+    const int configured_ceiling =
+        std::clamp(max_frame_rate, 1, kMaxVideoFrameRate);
     const int ceiling = std::clamp(admission_frame_rate.value_or(configured_ceiling),
                                    1, configured_ceiling);
     if (times_.empty() || now_ms < times_.back() ||
@@ -34,7 +39,8 @@ public:
     }
     times_.push_back(now_ms);
     while (times_.size() > 2 &&
-           (now_ms - times_.front() > 1000 || times_.size() > 241))
+           (now_ms - times_.front() > 1000 ||
+            times_.size() > size_t{kMaxVideoFrameRate + 1}))
       times_.pop_front();
     if (now_ms - last_update_ms_ < 1000 || times_.size() < 2)
       return std::nullopt;
@@ -72,7 +78,8 @@ public:
   };
 
   Sample Next(int64_t capture_us, int64_t fallback_us, int input_frame_rate) {
-    const int64_t duration = 10000000 / std::clamp(input_frame_rate, 1, 240);
+    const int64_t duration =
+        10000000 / std::clamp(input_frame_rate, 1, kMaxVideoFrameRate);
     const bool has_capture = capture_us > 0;
     const int64_t source_us = capture_us > 0 ? capture_us : fallback_us;
     if (last_source_us_) {

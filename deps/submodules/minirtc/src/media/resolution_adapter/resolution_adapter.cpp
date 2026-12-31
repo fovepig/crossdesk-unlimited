@@ -193,7 +193,7 @@ int ResolutionAdapter::FrameRateForBudget(int media_bps, int width, int height,
                                           int previous_fps,
                                           int affordable_delta_fps) const {
   // CrossDesk-Unlimited: the frame-rate budget ladder is removed. The admitted
-  // frame rate is always the configured target (up to 144 fps), regardless of
+  // frame rate is always the configured target (up to 300 fps), regardless of
   // bandwidth estimate, loss, encoder queue state or capture cadence.
   (void)media_bps;
   (void)width;

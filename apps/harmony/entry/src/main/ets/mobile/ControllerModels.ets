@@ -301,7 +301,7 @@ export class MouseInput {
   }
   private send(flag: number): void { this.sender(this.x, this.y, flag, 0); }
 }
-export const videoFrameRates: number[] = [30, 60, 120, 144];
+export const videoFrameRates: number[] = [30, 60, 120, 144, 165, 240, 300];
 export interface VideoValues { quality: number; frameRate: number; preference: number; }
 export class VideoSettings {
   highFrameRate: boolean = false;

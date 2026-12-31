@@ -9,10 +9,12 @@
 
 namespace minirtc {
 
-inline constexpr int kMaxVideoFrameRate = 144;
+// CrossDesk-Unlimited: raised from 144 to 300 and added 165/240 tiers.
+inline constexpr int kMaxVideoFrameRate = 300;
 
 inline constexpr bool IsVideoFrameRate(int fps) {
-  return fps == 30 || fps == 60 || fps == 120 || fps == kMaxVideoFrameRate;
+  return fps == 30 || fps == 60 || fps == 120 || fps == 144 || fps == 165 ||
+         fps == 240 || fps == kMaxVideoFrameRate;
 }
 
 // A negotiated DeskHub preview can run the encoder itself at 15 FPS.

@@ -235,7 +235,7 @@ void SessionDeviceManager::UpdateDisplayCaptures() {
       if (try_wgc && StartDisplayWindowCapture(key, capture, WgcPluginCapturer::Create(&capture_frame_rate_),
                                                capture_frame_rate_.load())) continue;
       // CrossDesk-Unlimited: fallback capture also runs at the maximum rate.
-      StartDisplayWindowCapture(key, capture, CreateDisplayCapture(), 144);
+      StartDisplayWindowCapture(key, capture, CreateDisplayCapture(), 300);
       continue;
     }
 #else

@@ -327,8 +327,8 @@ private:
   std::mutex capture_delivery_mutex_;
   std::atomic<bool> capture_restart_pending_{true};
   bool last_frame_from_secure_desktop_ = false;
-  // CrossDesk-Unlimited: host capture defaults to the 144 fps maximum.
-  std::atomic<int> capture_frame_rate_{144};
+  // CrossDesk-Unlimited: host capture defaults to the 300 fps maximum.
+  std::atomic<int> capture_frame_rate_{300};
   std::chrono::steady_clock::time_point next_frame_deadline_{};
   std::chrono::steady_clock::time_point next_capture_start_retry_{};
   std::mutex capture_metrics_mutex_;

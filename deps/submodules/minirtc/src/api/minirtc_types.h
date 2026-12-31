@@ -720,7 +720,7 @@ typedef struct {
 
   /// Adaptation/quality preset.
   MiniRtcVideoQuality video_quality;
-  /// 30, 60, 120 or 144 fps; other values normalize to 60.
+  /// 30, 60, 120, 144, 165, 240 or 300 fps; other values normalize to 60.
   uint32_t video_frame_rate;
   /// Adaptation priority.
   MiniRtcVideoDegradationPreference video_degradation_preference;

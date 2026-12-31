@@ -800,23 +800,10 @@ jobs:
           generate_release_notes: false
           body_path: ${{ runner.temp }}/github-release-notes.md
 
-      - name: Create or update 'latest' tag
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -f latest
-          git push origin latest --force
-
-      - name: Upload to GitHub Release (latest)
-        uses: softprops/action-gh-release@v2.6.2
-        with:
-          tag_name: latest
-          name: Latest Release
-          draft: false
-          prerelease: false
-          files: release/*
-          generate_release_notes: false
-          body_path: ${{ runner.temp }}/github-release-notes.md
+      # Fork: moving the 'latest' tag needs the workflows permission that
+      # GITHUB_TOKEN lacks (the tagged commit contains workflow files). The
+      # tag is moved and the 'latest' release is published afterwards by the
+      # manually dispatched release-publish.yml workflow.
 
   tag-npm:
     name: Tag CLI and MCP at the released commit

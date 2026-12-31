@@ -21,6 +21,7 @@
 #include "d3d11_capture_feedback.h"
 #include "encoder_input_timing.h"
 #include "h264_bitstream_parser.h"
+#include "video_frame_rate.h"
 #include "wmf/wmf_utils.h"
 
 namespace minirtc {
@@ -193,14 +194,15 @@ class AmfVideoEncoder final : public MediaCodec {
   }
 
   int SetTargetFrameRate(int fps) override {
-    if (fps <= 0 || fps > 240) return -1;
+    // CrossDesk-Unlimited: allow every supported tier up to 300 fps.
+    if (fps <= 0 || fps > kMaxVideoFrameRate) return -1;
     std::lock_guard lock(mutex_);
     config_.max_frame_rate = fps;
     return ChangeFrameRate(fps);
   }
 
   int SetInputFrameRate(int fps) override {
-    if (fps <= 0 || fps > 240) return -1;
+    if (fps <= 0 || fps > kMaxVideoFrameRate) return -1;
     std::lock_guard lock(mutex_);
     return ChangeFrameRate(fps);
   }
@@ -371,7 +373,8 @@ class AmfVideoEncoder final : public MediaCodec {
 
   bool ConfigureComponent(int width, int height, bool fit_initial_size, bool* preset_applied) {
     if (!context_ || width < 2 || height < 2 || config_.key_frame_interval <= 0 ||
-        config_.max_frame_rate <= 0 || config_.max_frame_rate > 240) return false;
+        config_.max_frame_rate <= 0 ||
+        config_.max_frame_rate > kMaxVideoFrameRate) return false;
     ResetComponent();
     amf::AMFComponentPtr component;
     auto result = AmfFactory()->CreateComponent(context_, properties_.component, &component);

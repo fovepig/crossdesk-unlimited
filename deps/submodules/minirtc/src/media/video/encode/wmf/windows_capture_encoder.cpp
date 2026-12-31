@@ -12,6 +12,7 @@
 #include <type_traits>
 
 #include "d3d11_capture_feedback.h"
+#include "video_frame_rate.h"
 #include "wmf_video_encoder.h"
 
 namespace minirtc {
@@ -131,7 +132,7 @@ class WindowsCaptureEncoder final : public MediaCodec {
     return result;
   }
   int SetTargetFrameRate(int fps) override {
-    if (fps > 0 && fps <= 240) {
+    if (fps > 0 && fps <= kMaxVideoFrameRate) {
       config_.max_frame_rate = fps;
       input_fps_ = fps;
     }
@@ -139,7 +140,8 @@ class WindowsCaptureEncoder final : public MediaCodec {
     return active ? active->SetTargetFrameRate(fps) : -1;
   }
   std::function<void()> PrepareFrameRateLimitUpdate(int fps) override {
-    if (!using_capture_adapter_ || using_amf_ || fps <= 0 || fps > 240 ||
+    if (!using_capture_adapter_ || using_amf_ || fps <= 0 ||
+        fps > kMaxVideoFrameRate ||
         !IsDesktopH26x(config_) || observed_vendor_ != kIntelAdapterVendorId)
       return {};
     auto intel = std::static_pointer_cast<WmfVideoEncoder>(Active());
@@ -150,7 +152,7 @@ class WindowsCaptureEncoder final : public MediaCodec {
     };
   }
   int SetInputFrameRate(int fps) override {
-    if (fps > 0 && fps <= 240) input_fps_ = fps;
+    if (fps > 0 && fps <= kMaxVideoFrameRate) input_fps_ = fps;
     auto active = Active();
     return active ? active->SetInputFrameRate(fps) : -1;
   }

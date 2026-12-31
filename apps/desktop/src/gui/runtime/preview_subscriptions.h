@@ -44,11 +44,11 @@ public:
     std::lock_guard lock(mutex_);
     frame_rates_[id] = fps;
   }
-  // CrossDesk-Unlimited: the host always captures at the maximum 144 fps; a
+  // CrossDesk-Unlimited: the host always captures at the maximum 300 fps; a
   // controller's requested cadence never lowers the capture rate.
   int CaptureFrameRate(const std::vector<std::string>& connected) {
     (void)connected;
-    return 144;
+    return 300;
   }
   void SetLegacyAudio(const std::string& id, bool enabled) {
     std::lock_guard lock(mutex_);

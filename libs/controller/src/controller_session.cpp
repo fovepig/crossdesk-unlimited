@@ -647,7 +647,7 @@ void ControllerSession::SetPreview(int fps, int w, int h, int quality,
                                    int bitrate) {
   if (fps < 0 || (fps > 60 && !IsVideoFrameRate(fps)) ||
       w < 2 || h < 2 || (w & 1) || (h & 1) || w > 3840 || h > 2160 ||
-      quality < -1 || quality > 2 || bitrate < -1 || bitrate > 100000000)
+      quality < -1 || quality > 2 || bitrate < -1 || bitrate > 1000000000)
     throw std::invalid_argument("preview out of range");
   if (fps > 60 && !high_frame_rate_)
     throw std::invalid_argument("VIDEO_SETTINGS_UNSUPPORTED");

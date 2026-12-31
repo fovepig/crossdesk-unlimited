@@ -3587,7 +3587,7 @@ int IceTransportController::UpdateVideoSettings(
     MiniRtcVideoQuality quality, int frame_rate,
     MiniRtcVideoDegradationPreference preference) {
   if (!is_running_.load() || !task_queue_encode_) return -1;
-  // CrossDesk-Unlimited: always run at the maximum frame rate (144 fps) and
+  // CrossDesk-Unlimited: always run at the maximum frame rate (300 fps) and
   // keep the native picture. Requested cadence, preference and adaptive
   // downscaling are ignored.
   frame_rate = kMaxVideoFrameRate;

@@ -275,7 +275,7 @@ MINIRTC_API int MiniRtcAddDataStream(
  *
  * Supply positive dimensions or 0 for both to use the quality preset's pixel
  * limit. Larger frames are capped at that limit. Supply a positive frame rate.
- * Screen sharing scales with frame rate up to 144 fps. Real-time video uses
+ * Screen sharing scales with frame rate up to 300 fps. Real-time video uses
  * a resolution-based estimate and has no content-specific ceiling.
  *
  * @return Recommended and maximum payload rates in bits per second. Invalid
@@ -319,7 +319,7 @@ MINIRTC_API int MiniRtcSendVideoFrameToPeer(MiniRtcPeerPtr* peer_ptr,
 /** Apply live outgoing video settings to one connected peer without
  * reconnecting. Returns 0 when applied, -1 for invalid settings, an unknown
  * peer, an unsupported transport, or encoder initialization failure. Continue
- * supplying frames. Live rates are 15, 30, 60, 120 and 144 fps. Waits for
+ * supplying frames. Live rates are 15, 30, 60, 120, 144, 165, 240 and 300 fps. Waits for
  * the encode queue; never call from
  * an encoder or encoded-frame callback. Safe to call from the received-data
  * callback.

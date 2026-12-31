@@ -14,6 +14,8 @@
 #include <iterator>
 #include <optional>
 
+#include "video_frame_rate.h"
+
 namespace minirtc {
 
 // Single-stream adaptation of WebRTC's EncoderOvershootDetector and
@@ -43,7 +45,8 @@ class EncoderBitrateAdjuster {
     if (!input_times_.empty() && now_ms < input_times_.back()) Reset();
     input_times_.push_back(now_ms);
     while (!input_times_.empty() &&
-           (now_ms - input_times_.front() > 1000 || input_times_.size() > 240))
+           (now_ms - input_times_.front() > 1000 ||
+            input_times_.size() > size_t{kMaxVideoFrameRate}))
       input_times_.pop_front();
     UpdateFrameCadence(now_ms);
   }
@@ -223,13 +226,15 @@ class EncoderBitrateAdjuster {
           std::max(1, fps_ * (cwnd_drop_interval_ - 1) / cwnd_drop_interval_);
   }
   void Cull(int64_t now_ms) {
-    // Retain the full three-second window even at the supported 240 fps.
+    // CrossDesk-Unlimited: retain the full three-second window at 300 fps.
+    constexpr size_t kWindowSamples = size_t{kMaxVideoFrameRate} * 3;
     while (!samples_.empty() &&
-           (now_ms - samples_.front().time_ms > 3000 || samples_.size() > 720))
+           (now_ms - samples_.front().time_ms > 3000 ||
+            samples_.size() > kWindowSamples))
       samples_.pop_front();
     while (!rate_drops_.empty() &&
            (now_ms - rate_drops_.front().time_ms > 3000 ||
-            rate_drops_.size() > 720))
+            rate_drops_.size() > kWindowSamples))
       rate_drops_.pop_front();
   }
   struct Sample {

@@ -22,7 +22,9 @@ struct StreamSettings {
   static constexpr std::array<PreviewResolution, 8> kResolutions{{
       {}, {320, 180}, {640, 360}, {1280, 720}, {1920, 1080},
       {2560, 1440}, {3840, 2160}, {}}};
-  static constexpr std::array<int, 6> kFrameRates{0, 15, 30, 60, 120, 144};
+  // CrossDesk-Unlimited: added 165 / 240 / 300 fps (order matches the Slint list).
+  static constexpr std::array<int, 9> kFrameRates{0,   15,  30,  60,  120,
+                                                  144, 165, 240, 300};
   static constexpr std::array<int, 6> kBandwidthMbps{2, 5, 10, 20, 50, 100};
   int resolution = 0;
   int frame_rate = 0;  // 0 follows the session's interactive frame rate.

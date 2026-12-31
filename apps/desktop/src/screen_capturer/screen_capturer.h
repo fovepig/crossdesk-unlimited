@@ -31,10 +31,10 @@ class ScreenCapturer {
   static constexpr int kDisplayTopologyChanged = -2;
   // Offer the last change once after a 15 fps viewer's sampling interval.
   static constexpr auto kFinalFrameRefreshDelay = std::chrono::milliseconds(67);
-  // CrossDesk-Unlimited: a still desktop is re-emitted every 4 ms (~250 fps)
+  // CrossDesk-Unlimited: a still desktop is re-emitted every 2 ms (~500 fps)
   // instead of once per second, so the stream admission cadence (up to the
-  // configured 144 fps) always has fresh frames to send. No idle throttling.
-  static constexpr auto kIdleRefreshInterval = std::chrono::milliseconds(4);
+  // configured 300 fps) always has fresh frames to send. No idle throttling.
+  static constexpr auto kIdleRefreshInterval = std::chrono::milliseconds(2);
   // A capture backend that produced nothing for this long is treated as stalled.
   static constexpr auto kCaptureStallTimeout = std::chrono::seconds(3);
   // |stream_id| is a logical MiniRTC stream ID (DisplayN), not a platform

@@ -1286,8 +1286,8 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         picture.addView(qualityPicker);
         ui.gap(picture, 12);
         picture.addView(text(L10n.tr("画面采集帧率"), 14, false));
-        List<Integer> rates = Arrays.asList(30, 60, 120, 144);
-        picture.addView(segments(new String[]{"30 fps", "60 fps", "120 fps", "144 fps"},
+        List<Integer> rates = Arrays.asList(30, 60, 120, 144, 165, 240, 300);
+        picture.addView(segments(new String[]{"30 fps", "60 fps", "120 fps", "144 fps", "165 fps", "240 fps", "300 fps"},
                 rates.indexOf(videoDefaults.selection.frameRate), true,
                 index -> defaults.edit().putInt(RemoteVideoSettings.DEFAULT_FRAME_RATE, rates.get(index)).apply()));
         ui.gap(content, 28);

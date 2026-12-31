@@ -688,8 +688,8 @@ int GuiRuntime::CreateConnectionPeer() {
   // Bootstrap outgoing media with fixed defaults. Live overrides come only
   // from the authorized controller and apply to its connection on this host.
   params_.video_quality = MiniRtcVideoQualityHigh;
-  // CrossDesk-Unlimited: bootstrap at the maximum 144 fps.
-  params_.video_frame_rate = 144;
+  // CrossDesk-Unlimited: bootstrap at the maximum 300 fps.
+  params_.video_frame_rate = 300;
   params_.video_degradation_preference =
       MiniRtcVideoDegradationPreferenceMaintainResolution;
   params_.on_receive_video_buffer = nullptr;

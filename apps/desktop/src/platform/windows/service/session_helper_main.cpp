@@ -106,8 +106,8 @@ struct SecureSharedCaptureState {
   uint8_t* frame_view = nullptr;
   uint32_t sequence = 0;
   std::atomic<ULONGLONG> last_owner_refresh{0};
-  // CrossDesk-Unlimited: default secure-desktop capture rate raised to 144.
-  std::atomic<int> frame_rate{144};
+  // CrossDesk-Unlimited: default secure-desktop capture rate raised to 300.
+  std::atomic<int> frame_rate{300};
   // Last member: joins/cleans the producer before any captured state is destroyed.
   crossdesk::SharedCaptureLifecycle lifecycle;
 };

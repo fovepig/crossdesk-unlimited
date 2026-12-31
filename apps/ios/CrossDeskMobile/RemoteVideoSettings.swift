@@ -6,7 +6,7 @@ struct RemoteVideoSettings: Equatable {
     var frameRate = 30
     var preference = 1
 
-    static let frameRates = [30, 60, 120, 144]
+    static let frameRates = [30, 60, 120, 144, 165, 240, 300]
 
     static func recommendation(longEdge: CGFloat) -> Int {
         longEdge > 0 && longEdge <= 1280 ? 0 : 1

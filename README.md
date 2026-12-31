@@ -8,8 +8,10 @@
 > All frame-rate throttling, budget-driven frame dropping, idle refresh
 > throttling, minimized/invisible pause and bandwidth-budget caps (MiniRTC
 > BWE/cwnd/pacer caps included) have been removed: sessions always target the
-> maximum 144 fps and 1 Gbps budgets. MiniRTC is vendored in-tree (no git
-> submodule). Release artifacts are unsigned and published to GitHub only.
+> maximum frame rate and 1 Gbps budgets. Frame-rate tiers were extended to
+> 30 / 60 / 120 / 144 / 165 / 240 / 300 fps (default and host capture at 300).
+> MiniRTC is vendored in-tree (no git submodule). Release artifacts are
+> unsigned and published to GitHub only.
 
 <div align="center">
 

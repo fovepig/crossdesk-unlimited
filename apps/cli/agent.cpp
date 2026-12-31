@@ -1197,7 +1197,7 @@ private:
             Number(j, "width", 2, 3840, status.value("preview_width", 1920)),
             Number(j, "height", 2, 2160, status.value("preview_height", 1080)),
             Number(j, "quality", 0, 2, status.value("preview_quality", 2)),
-            Number(j, "max_bitrate_bps", 128000, 100000000, status.value("preview_bitrate_bps", 6000000)));
+            Number(j, "max_bitrate_bps", 128000, 1000000000, status.value("preview_bitrate_bps", 6000000)));
       } else if (method == "display") {
         Fields(j, {"id", "method", "index", "preserve_input"});
         if (human_control_) throw std::invalid_argument("HUMAN_CONTROL_ACTIVE");
