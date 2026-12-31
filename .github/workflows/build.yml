@@ -773,7 +773,9 @@ jobs:
             done
           done
           cp "artifacts/${IOS_PACKAGE}/${IOS_PACKAGE}".{zip,ipa} release/
-          cp artifacts/crossdesk-android-arm64-${{ needs.build-android.outputs.version }}/*.apk release/crossdesk-android-arm64-${{ needs.build-android.outputs.version }}.apk
+          # Fork: sign-android is skipped, so publish the unsigned APK artifact.
+          ANDROID_PACKAGE="crossdesk-android-arm64-unsigned-${{ needs.build-android.outputs.version }}"
+          cp "artifacts/${ANDROID_PACKAGE}"/*.apk "release/${ANDROID_PACKAGE}.apk"
           for ARCH in x64 x86; do
             INSTALLER="crossdesk-win-${ARCH}-${VERSION}"
             PORTABLE="crossdesk-win-${ARCH}-portable-${VERSION}"
