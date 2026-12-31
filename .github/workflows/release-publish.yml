@@ -1,0 +1,105 @@
+name: Publish Existing Build Artifacts
+
+# Fork helper: the upstream release job rsyncs to crossdesk.cn and signs an
+# update manifest with secrets that do not exist in this fork. The tag build
+# still produces all artifacts; this workflow publishes them to GitHub only.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run id that produced the release artifacts"
+        required: true
+        type: string
+      tag:
+        description: "Release tag (must already exist and match the run)"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-release-metadata
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5.1.0
+
+      - name: Download build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -D artifacts
+          ls -1 artifacts
+
+      - name: Assemble release files
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p release
+          cp "artifacts/crossdesk-macos-x64-${TAG}"/* "release/crossdesk-macos-x64-${TAG}.pkg"
+          cp "artifacts/crossdesk-macos-arm64-${TAG}"/* "release/crossdesk-macos-arm64-${TAG}.pkg"
+          for ARCH in amd64 arm64; do
+            for PACKAGE in crossdesk crossdesk-virtual-desktop-xfce; do
+              FILE="${PACKAGE}-linux-${ARCH}-${TAG}.deb"
+              cp "artifacts/crossdesk-linux-${ARCH}-${TAG}/${FILE}" "release/${FILE}"
+            done
+          done
+          IOS_PACKAGE="crossdesk-ios-arm64-unsigned-${TAG}"
+          cp "artifacts/${IOS_PACKAGE}"/*.zip release/
+          cp "artifacts/${IOS_PACKAGE}"/*.ipa release/
+          ANDROID_PACKAGE="crossdesk-android-arm64-unsigned-${TAG}"
+          cp "artifacts/${ANDROID_PACKAGE}"/*.apk "release/${ANDROID_PACKAGE}.apk"
+          for ARCH in x64 x86; do
+            INSTALLER="crossdesk-win-${ARCH}-${TAG}"
+            PORTABLE="crossdesk-win-${ARCH}-portable-${TAG}"
+            cp "artifacts/${INSTALLER}/${INSTALLER}.exe" release/
+            cp "artifacts/${PORTABLE}/${PORTABLE}.zip" release/
+          done
+          ls -lh release/
+
+      - name: Publish versioned GitHub Release
+        uses: softprops/action-gh-release@v2.6.2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: Release ${{ inputs.tag }}
+          draft: false
+          prerelease: false
+          files: release/*
+          generate_release_notes: false
+          body: |
+            ## CrossDesk-Unlimited fork
+
+            Unofficial personal fork of CrossDesk with all frame-rate
+            throttling, frame dropping and bandwidth-budget limiting removed:
+            sessions always target the maximum 144 fps and 1 Gbps budgets.
+
+            All artifacts are **unsigned** (macOS pkg, iOS IPA and Android APK
+            are unsigned builds; Windows installers are not Authenticode
+            signed). Linux: pick `crossdesk-linux-ARCH-VERSION.deb` or
+            `crossdesk-virtual-desktop-xfce-linux-ARCH-VERSION.deb`.
+
+      - name: Update 'latest' tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -f latest "${{ inputs.tag }}"
+          git push origin latest --force
+
+      - name: Publish 'latest' GitHub Release
+        uses: softprops/action-gh-release@v2.6.2
+        with:
+          tag_name: latest
+          name: Latest Release
+          draft: false
+          prerelease: false
+          files: release/*
+          generate_release_notes: false
+          body: |
+            Latest CrossDesk-Unlimited (unofficial fork) build. Artifacts are unsigned.
