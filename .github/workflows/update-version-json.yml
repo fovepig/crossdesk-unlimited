@@ -28,7 +28,7 @@ jobs:
       RELEASE_TAG: ${{ inputs.source_tag || github.event.release.tag_name }}
     steps:
       - name: Checkout publishing scripts
-        uses: actions/checkout@v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
@@ -55,7 +55,7 @@ jobs:
             --pattern 'crossdesk-*' --dir release
 
       - name: Upload release assets to download server
-        uses: burnett01/rsync-deployments@5.2
+        uses: burnett01/rsync-deployments@0dc935cdecc5f5e571865e60d2a6cdc673704823 # 5.2
         with:
           switches: -avzr --progress --exclude=*.ipa
           path: release/
@@ -82,7 +82,7 @@ jobs:
             --release-json release.json
 
       - name: Upload version.json to server
-        uses: burnett01/rsync-deployments@5.2
+        uses: burnett01/rsync-deployments@0dc935cdecc5f5e571865e60d2a6cdc673704823 # 5.2
         with:
           switches: -avzr
           path: version.json

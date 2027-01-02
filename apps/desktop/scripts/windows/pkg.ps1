@@ -115,6 +115,14 @@ if (!(Test-Path -LiteralPath (Join-Path $driverDir "LICENSE.txt") -PathType Leaf
 
 $vbCable = Join-Path $releaseDir "VBCABLE_Driver_Pack46.zip"
 if (!(Test-Path -LiteralPath $vbCable -PathType Leaf)) { throw "Missing VB-CABLE driver package: $vbCable" }
+# CrossDesk-Unlimited: verify the bundled VB-CABLE package like the VDD files.
+if ((Get-FileHash -LiteralPath $vbCable -Algorithm SHA256).Hash -ne "BC44E8974191A5A2427D6C979E2DAB08DBB09925F3F435DFA2F0BA3E45B6EB90") {
+  throw "Unexpected VB-CABLE driver package: $vbCable"
+}
+$nsProcess = Join-Path $scriptDir "nsProcess.dll"
+if ((Get-FileHash -LiteralPath $nsProcess -Algorithm SHA256).Hash -ne "30C6C3DD3CC7FCEA6E6081CE821ADC7B2888542DAE30BF00E881C0A105EB4D11") {
+  throw "Unexpected NSIS plugin: $nsProcess"
+}
 
 if ($Portable) {
   $payload += $driverDir

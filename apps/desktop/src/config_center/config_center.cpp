@@ -190,10 +190,12 @@ int ConfigCenter::Load(LoadMode mode) {
   theme_preference_ = ParseThemePreference(ini_->GetValue(section_, "theme", "system"));
 
   enable_ip_direct_ = ini_->GetBoolValue(section_, "enable_ip_direct", true);
-  ip_direct_only_ = ini_->GetBoolValue(section_, "ip_direct_only", false);
+  // CrossDesk-Unlimited: direct-IP only by default (no vendor signaling login).
+  ip_direct_only_ = ini_->GetBoolValue(section_, "ip_direct_only", true);
   connection_mode_ =
       enable_ip_direct_ &&
-              std::strcmp(ini_->GetValue(section_, "connection_mode", "id"), "ip") == 0
+              (ip_direct_only_.load() ||
+               std::strcmp(ini_->GetValue(section_, "connection_mode", "ip"), "ip") == 0)
           ? CONNECTION_MODE::DIRECT_IP
           : CONNECTION_MODE::DEVICE_ID;
 

@@ -190,6 +190,12 @@ UpdateCheckResult ParseManifest(const std::string& body) {
 }  // namespace
 
 UpdateCheckResult CheckUpdateViaProxy(const HttpProxyRoute& proxy) {
+#ifndef __OHOS__
+  // CrossDesk-Unlimited: fork builds without an update-signing public key do
+  // not contact version.crossdesk.cn at all (no phone-home, no update dialog
+  // pointing at upstream installers).
+  if (updater::PublicKey().size() != 64) return UpdateCheckError::Failed;
+#endif
   if (!proxy.valid || !InitializeCurl()) return UpdateCheckError::Failed;
   using Clock = std::chrono::steady_clock;
   const auto url = std::string("https://") + kUpdateServerHost + "/version.json";

@@ -177,6 +177,8 @@ struct RemoteSession {
   std::atomic<bool> preview_subscription_supported_{false};
   std::atomic<bool> preview_resolution_supported_{false};
   std::atomic<bool> high_frame_rate_supported_{false};
+  // CrossDesk-Unlimited host: accepts 165/240/300 fps and >100 Mbps budgets.
+  std::atomic<bool> unlimited_frame_rate_supported_{false};
   std::atomic<bool> preview_fps15_supported_{false};
   std::atomic<bool> preview_bandwidth_supported_{false};
   std::atomic<bool> preview_needs_sync_{true};

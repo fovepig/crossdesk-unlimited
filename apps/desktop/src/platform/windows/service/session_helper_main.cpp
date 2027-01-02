@@ -112,6 +112,55 @@ struct SecureSharedCaptureState {
   crossdesk::SharedCaptureLifecycle lifecycle;
 };
 
+// CrossDesk-Unlimited: IPC kernel objects are restricted to SYSTEM,
+// Administrators and the user logged on to the helper's session. Upstream
+// granted every authenticated user (AU) generic access, which let any local
+// account talk to the secure-input helper (Winlogon/UAC input injection).
+bool TokenUserSidString(HANDLE token, std::wstring* sid_out) {
+  DWORD size = 0;
+  GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+  if (size == 0) return false;
+  std::vector<unsigned char> buffer(size);
+  if (!GetTokenInformation(token, TokenUser, buffer.data(), size, &size))
+    return false;
+  LPWSTR sid_string = nullptr;
+  if (!ConvertSidToStringSidW(
+          reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid_string))
+    return false;
+  *sid_out = sid_string ? sid_string : L"";
+  if (sid_string) LocalFree(sid_string);
+  return !sid_out->empty();
+}
+
+std::wstring SessionUserSidString(DWORD session_id) {
+  std::wstring sid;
+  HANDLE token = nullptr;
+  if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token) && token) {
+    TokenUserSidString(token, &sid);
+    CloseHandle(token);
+  }
+  if (sid.empty() || sid == L"S-1-5-18") {
+    HANDLE user_token = nullptr;
+    if (WTSQueryUserToken(session_id, &user_token) && user_token) {
+      std::wstring user_sid;
+      if (TokenUserSidString(user_token, &user_sid) &&
+          user_sid != L"S-1-5-18")
+        sid = user_sid;
+      CloseHandle(user_token);
+    }
+  }
+  if (sid == L"S-1-5-18") sid.clear();
+  return sid;
+}
+
+// GA ACEs for SYSTEM/Administrators plus the session user.
+std::wstring SessionIpcSddl(DWORD session_id, const wchar_t* user_rights) {
+  std::wstring sddl = L"D:(A;;GA;;;SY)(A;;GA;;;BA)";
+  const std::wstring sid = SessionUserSidString(session_id);
+  if (!sid.empty()) sddl += std::wstring(L"(A;;") + user_rights + L";;;" + sid + L")";
+  return sddl;
+}
+
 struct IpcSecurityAttributes {
   IpcSecurityAttributes() = default;
   ~IpcSecurityAttributes() {
@@ -120,8 +169,9 @@ struct IpcSecurityAttributes {
     }
   }
 
+  // CrossDesk-Unlimited: fail-closed default (no "AU" authenticated-users ACE).
   bool Initialize(const wchar_t* sddl =
-                      L"D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;AU)") {
+                      L"D:(A;;GA;;;SY)(A;;GA;;;BA)") {
     if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
             sddl, SDDL_REVISION_1, &security_descriptor_, nullptr)) {
       return false;
@@ -467,7 +517,8 @@ void HelperIpcServerLoop(HANDLE stop_event, DWORD session_id,
                          HelperState* helper_state) {
   IpcSecurityAttributes security_attributes;
   SECURITY_ATTRIBUTES* pipe_attributes = nullptr;
-  if (security_attributes.Initialize()) {
+  const std::wstring pipe_sddl = SessionIpcSddl(session_id, L"GRGW");
+  if (security_attributes.Initialize(pipe_sddl.c_str())) {
     pipe_attributes = security_attributes.get();
   }
 
@@ -1596,15 +1647,18 @@ std::vector<uint8_t> PrepareSecureDesktopSharedCapture(
 
   IpcSecurityAttributes security_attributes;
   SECURITY_ATTRIBUTES* attributes = nullptr;
-  if (security_attributes.Initialize()) {
+  const std::wstring mapping_sddl = SessionIpcSddl(capture_state->session_id, L"GA");
+  if (security_attributes.Initialize(mapping_sddl.c_str())) {
     attributes = security_attributes.get();
   }
 
   // Event GENERIC_READ/GENERIC_WRITE omit SYNCHRONIZE. The GUI only needs
   // to wait for frames; the SYSTEM helper retains permission to signal them.
+  // CrossDesk-Unlimited: the session user replaces the wide "AU" ACE.
   IpcSecurityAttributes event_security_attributes;
-  if (!event_security_attributes.Initialize(
-          L"D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x00100000;;;AU)")) {
+  const std::wstring event_sddl =
+      SessionIpcSddl(capture_state->session_id, L"0x00100000");
+  if (!event_security_attributes.Initialize(event_sddl.c_str())) {
     return BuildTextResponseBytes(
         BuildErrorJson("create_frame_event_security_failed", GetLastError()));
   }
@@ -1825,6 +1879,36 @@ std::vector<uint8_t> HandleSecureInputHelperCommand(
   return BuildTextResponseBytes(BuildErrorJson("unknown_command"));
 }
 
+// CrossDesk-Unlimited: the Winlogon/UAC input helper only accepts callers
+// that run in the same session and execute a CrossDesk binary from the same
+// installation directory as the helper itself.
+bool IsAllowedSecureInputCaller(DWORD pid, DWORD session_id) {
+  if (pid == 0) return false;
+  DWORD client_session = 0xFFFFFFFF;
+  if (!ProcessIdToSessionId(pid, &client_session) ||
+      client_session != session_id)
+    return false;
+  HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+  if (process == nullptr) return false;
+  wchar_t image[MAX_PATH * 4] = {0};
+  DWORD length = static_cast<DWORD>(sizeof(image) / sizeof(image[0]));
+  const bool ok = QueryFullProcessImageNameW(process, 0, image, &length) != 0;
+  CloseHandle(process);
+  if (!ok || length == 0) return false;
+  wchar_t self[MAX_PATH * 4] = {0};
+  const DWORD self_length = GetModuleFileNameW(
+      nullptr, self, static_cast<DWORD>(sizeof(self) / sizeof(self[0])));
+  if (self_length == 0 || self_length >= sizeof(self) / sizeof(self[0]))
+    return false;
+  const std::filesystem::path caller_path(image);
+  const std::filesystem::path self_path(std::wstring(self, self_length));
+  if (caller_path.parent_path() != self_path.parent_path()) return false;
+  const std::wstring name = caller_path.filename().wstring();
+  return _wcsicmp(name.c_str(), L"crossdesk.exe") == 0 ||
+         _wcsicmp(name.c_str(), L"crossdesk_session_helper.exe") == 0 ||
+         _wcsicmp(name.c_str(), L"crossdesk_service.exe") == 0;
+}
+
 void HandleSecureInputHelperPipeClient(
     HANDLE pipe, HANDLE event_handle,
     std::shared_ptr<SecureSharedCaptureState> capture_state) {
@@ -1845,9 +1929,11 @@ void HandleSecureInputHelperPipeClient(
       if (process) owner_process = std::shared_ptr<void>(process,
           [](void* handle) { CloseHandle(handle); });
     }
-    std::vector<uint8_t> response = HandleSecureInputHelperCommand(
-        std::string(buffer, buffer + bytes_read), capture_state.get(),
-        owner_process, owner_pid);
+    std::vector<uint8_t> response;
+    if (IsAllowedSecureInputCaller(owner_pid, capture_state->session_id))
+      response = HandleSecureInputHelperCommand(
+          std::string(buffer, buffer + bytes_read), capture_state.get(),
+          owner_process, owner_pid);
     DWORD bytes_written = 0;
     if (!response.empty()) {
       if (crossdesk::pipe_deadline_detail::Transfer(
@@ -1872,7 +1958,10 @@ void SecureInputHelperIpcServerLoop(HANDLE stop_event, DWORD session_id) {
 
   IpcSecurityAttributes security_attributes;
   SECURITY_ATTRIBUTES* pipe_attributes = nullptr;
-  if (security_attributes.Initialize()) {
+  // CrossDesk-Unlimited: only SYSTEM, Administrators and the session user may
+  // talk to the Winlogon/UAC input helper (upstream allowed every AU user).
+  const std::wstring pipe_sddl = SessionIpcSddl(session_id, L"GA");
+  if (security_attributes.Initialize(pipe_sddl.c_str())) {
     pipe_attributes = security_attributes.get();
   }
 

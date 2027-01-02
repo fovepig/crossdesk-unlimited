@@ -149,7 +149,8 @@ export function createServer(
       inputSchema: schema,
       annotations: {
         readOnlyHint: !!d.readOnly,
-        destructiveHint: ["crossdesk_action", "crossdesk_unlock", "crossdesk_clipboard_set",
+        // CrossDesk-Unlimited: desktop_action can launch programs/open URLs.
+        destructiveHint: ["crossdesk_action", "crossdesk_desktop_action", "crossdesk_unlock", "crossdesk_clipboard_set",
           "crossdesk_files_transfer", "crossdesk_files_cancel", "crossdesk_system_command", "crossdesk_drag_across"].includes(d.name),
         openWorldHint: true,
       },
@@ -369,7 +370,7 @@ export function createServer(
       session_id: id,
       operation_id: id,
       observation_id: id,
-      use_saved: z.boolean().default(true),
+      use_saved: z.boolean().default(false),
     }),
     "Unlock the remote system after visually identifying its lock screen, focusing the password field and obtaining a fresh screenshot. Uses its separately saved system password, or asks through the local panel. Never supply passwords in chat or tool arguments. Repeat the same operation_id and parameters only to query that request. Wait with crossdesk_get_session and the returned unlock.request_id, then inspect a fresh screenshot. If the password was rejected, use_saved: false asks the user to replace it. Never automatically retry uncertain or rejected input.",
     async (p, ctx) => {
@@ -543,7 +544,7 @@ export function createServer(
           inputSchema,
           annotations: {
             readOnlyHint: !!d.readOnly,
-            destructiveHint: ["crossdesk_action", "crossdesk_unlock", "crossdesk_clipboard_set",
+            destructiveHint: ["crossdesk_action", "crossdesk_desktop_action", "crossdesk_unlock", "crossdesk_clipboard_set",
               "crossdesk_files_transfer", "crossdesk_files_cancel", "crossdesk_system_command", "crossdesk_drag_across"].includes(d.name),
             openWorldHint: true,
           },

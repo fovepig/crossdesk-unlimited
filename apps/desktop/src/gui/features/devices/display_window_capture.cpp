@@ -260,7 +260,8 @@ bool SessionDeviceManager::StartIndependentCapture(
   if (StartDisplayWindowCapture(key, capture, WgcPluginCapturer::Create(&capture_frame_rate_), fps))
     return true;
   LOG_WARN("Independent capture falling back to GDI on {}", MakeDisplayStreamId(key.slot));
-  return StartDisplayWindowCapture(key, capture, CreateDisplayCapture(), 30);
+  // CrossDesk-Unlimited: GDI fallback runs at the maximum rate too (was 30).
+  return StartDisplayWindowCapture(key, capture, CreateDisplayCapture(), fps);
 #else
   return StartDisplayWindowCapture(key, capture, CreateDisplayCapture(), fps);
 #endif

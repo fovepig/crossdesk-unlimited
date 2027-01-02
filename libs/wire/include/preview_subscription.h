@@ -118,7 +118,8 @@ struct PreviewSubscription {
       if (json.contains("max_bitrate_bps")) {
         if (!json.at("max_bitrate_bps").is_number_integer()) return {};
         const auto bitrate = json.at("max_bitrate_bps").get<int64_t>();
-        if (bitrate < 0 || bitrate > 100'000'000) return {};
+        // CrossDesk-Unlimited: accept budgets up to 1 Gbps (was 100 Mbps).
+        if (bitrate < 0 || bitrate > 1'000'000'000) return {};
         result.max_bitrate_bps = int(bitrate);
       }
       return result;

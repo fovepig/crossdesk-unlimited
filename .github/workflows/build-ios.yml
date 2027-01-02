@@ -24,17 +24,8 @@ on:
       version:
         description: "iOS artifact version; combined releases match the desktop tag."
         value: ${{ jobs.build.outputs.version }}
-  pull_request:
-    paths:
-      - ".github/workflows/build-ios.yml"
-      - ".github/workflows/build.yml"
-      - ".github/workflows/release-mobile.yml"
-      - ".gitmodules"
-      - "LICENSE"
-      - "apps/ios/**"
-      - "deps/submodules/minirtc"
-      - "libs/wire/**"
-      - "xmake.lua"
+  # Fork: pull_request builds removed (the upstream runner label xcode-27 is a
+  # self-hosted runner; PR code must not run on it).
 
 permissions:
   contents: read
@@ -106,7 +97,7 @@ jobs:
           fi
 
       - name: Checkout code
-        uses: actions/checkout@v5.1.0
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           ref: ${{ inputs.source_tag || github.ref }}
@@ -156,7 +147,7 @@ jobs:
 
       - name: Set up Python
         id: python
-        uses: actions/setup-python@v6.3.0
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
           cache: pip
@@ -193,7 +184,7 @@ jobs:
           fi
 
       - name: Install xmake
-        uses: xmake-io/github-action-setup-xmake@v1.2.5
+        uses: xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a # v1.2.5
         with:
           xmake-version: "${{ env.XMAKE_MIN_VERSION }}"
           actions-cache-folder: ${{ runner.temp }}/crossdesk-ios-xmake-toolchain
@@ -202,7 +193,7 @@ jobs:
       # Keep recipe/patch and toolchain changes outside the fallback boundary.
       - name: Restore native dependencies
         id: native-cache
-        uses: actions/cache/restore@v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: apps/ios/.xmake/packages
           key: ${{ steps.native-cache-key.outputs.key }}
@@ -231,7 +222,7 @@ jobs:
 
       - name: Save native dependencies
         if: steps.native-cache-key.outputs.incremental == 'true' && steps.native-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: apps/ios/.xmake/packages
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
@@ -267,7 +258,7 @@ jobs:
 
       - name: Save legacy native dependencies
         if: steps.native-cache-key.outputs.incremental != 'true' && steps.native-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: apps/ios/.xmake/packages
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
@@ -293,7 +284,7 @@ jobs:
 
       - name: Upload iOS build diagnostics
         if: ${{ failure() || cancelled() }}
-        uses: actions/upload-artifact@v6.0.0
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: ios-build-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
@@ -365,7 +356,7 @@ jobs:
           echo "IOS_ARTIFACT_DIR=${OUTPUT_DIR}" >> "${GITHUB_ENV}"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v6.0.0
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: crossdesk-ios-arm64-unsigned-${{ env.VERSION_NUM }}
           path: ${{ env.IOS_ARTIFACT_DIR }}

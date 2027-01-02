@@ -458,12 +458,14 @@ void ControllerSession::Tick() {
         host_platform_ = a.i.platform;
         const bool preview_changed = preview_supported_ != a.i.supports_deskhub_preview ||
             resolution_ != a.i.supports_deskhub_resolution || fps15_ != a.i.supports_deskhub_fps15 ||
-            high_frame_rate_ != a.i.supports_high_frame_rate || bandwidth_ != a.i.supports_deskhub_bandwidth;
+            high_frame_rate_ != a.i.supports_high_frame_rate || bandwidth_ != a.i.supports_deskhub_bandwidth ||
+            unlimited_frame_rate_ != a.i.supports_unlimited_frame_rate;
         preview_supported_ = a.i.supports_deskhub_preview;
         resolution_ = a.i.supports_deskhub_resolution;
         fps15_ = a.i.supports_deskhub_fps15;
         high_frame_rate_ = a.i.supports_high_frame_rate;
         bandwidth_ = a.i.supports_deskhub_bandwidth;
+        unlimited_frame_rate_ = a.i.supports_unlimited_frame_rate;
         text_supported_ = a.i.supports_text_input;
         if (!UpdateDisplays(a))
           Fail("display_not_available");
@@ -651,6 +653,9 @@ void ControllerSession::SetPreview(int fps, int w, int h, int quality,
     throw std::invalid_argument("preview out of range");
   if (fps > 60 && !high_frame_rate_)
     throw std::invalid_argument("VIDEO_SETTINGS_UNSUPPORTED");
+  // CrossDesk-Unlimited: legacy hosts reject rates above 144 at parse time.
+  if (fps > 144 && !unlimited_frame_rate_)
+    throw std::invalid_argument("VIDEO_SETTINGS_UNSUPPORTED");
   quality = quality < 0 ? options_.quality : quality;
   bitrate = bitrate < 0 ? options_.max_bitrate_bps : bitrate;
   if (options_.fps == fps && options_.preview_width == w &&
@@ -684,6 +689,8 @@ void ControllerSession::Preview() {
   // The encoder cadence is independently specified by frame_rate.
   s.frame_rate = options_.fps <= 30 ? 30 : 60;
   if (options_.fps > 60 && high_frame_rate_) s.frame_rate = options_.fps;
+  // Legacy hosts reject values outside their frame-rate list (max 144).
+  if (!unlimited_frame_rate_) s.frame_rate = std::min(s.frame_rate, 144);
   // Preserve desktop text detail at every cadence, including 30 FPS previews.
   s.preference =
       static_cast<int>(MiniRtcVideoDegradationPreferenceMaintainResolution);
@@ -695,7 +702,9 @@ void ControllerSession::Preview() {
     s.height = options_.preview_height;
   }
   if (bandwidth_)
-    s.max_bitrate_bps = options_.max_bitrate_bps;
+    s.max_bitrate_bps = unlimited_frame_rate_
+                            ? options_.max_bitrate_bps
+                            : std::min(options_.max_bitrate_bps, 100000000);
   Send(kControlStream, s.ToJson().dump());
 }
 void ControllerSession::SetControl(bool enabled) {

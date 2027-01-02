@@ -51,19 +51,23 @@ DeviceAuthLimiter::Result DeviceAuthLimiter::Verify(
         std::chrono::ceil<std::chrono::seconds>(it->second.expires - now)
             .count());
   };
+  // CrossDesk-Unlimited: the per-target failure budget is scoped to the source
+  // (source + target) so an attacker on the LAN cannot lock the legitimate
+  // controller out of a device by spending the shared five-failure budget.
+  const std::string target_key = source_key + "\n" + target;
   const int source_retry = retry(sources_, source_key, source_failure_limit_);
-  const int target_retry = retry(targets_, target, target_failure_limit_);
+  const int target_retry = retry(targets_, target_key, target_failure_limit_);
   const int retry_after = std::max(source_retry, target_retry);
   if (retry_after > 0) return {false, retry_after};
 
   // Do not evict live failures when flooded with new IDs/IPs. Deny new keys
   // until expiry frees capacity, bounding memory without resetting lockouts.
   if ((!sources_.count(source_key) && sources_.size() >= kMaxEntries) ||
-      (!targets_.count(target) && targets_.size() >= kMaxEntries)) {
+      (!targets_.count(target_key) && targets_.size() >= kMaxEntries)) {
     return {false, static_cast<int>(kWindow.count())};
   }
   for (auto entry : {std::make_pair(&sources_, source_key),
-                     std::make_pair(&targets_, target)}) {
+                     std::make_pair(&targets_, target_key)}) {
     auto& bucket =
         entry.first->try_emplace(entry.second, Failures{0, 0, now + kWindow})
             .first->second;
@@ -93,7 +97,7 @@ DeviceAuthLimiter::Result DeviceAuthLimiter::Verify(
     if (bucket.count == 0 && bucket.pending == 0) buckets.erase(key);
   };
   finish(sources_, source_key, source_failure_limit_);
-  finish(targets_, target, target_failure_limit_);
+  finish(targets_, target_key, target_failure_limit_);
   lock.unlock();
   if (error) std::rethrow_exception(error);
   return {authenticated, 0};

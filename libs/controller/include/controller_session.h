@@ -60,7 +60,8 @@ struct SessionOptions {
   std::string host = "api.crossdesk.cn", log_directory;
   int port = 9099, display = 0, fps = 8;
   int preview_width = 1920, preview_height = 1080;
-  int quality = 2, max_bitrate_bps = 6000000;
+  // CrossDesk-Unlimited: 0 means no per-preview bitrate limit (was 6 Mbps).
+  int quality = 2, max_bitrate_bps = 0;
   bool hardware_acceleration = false;
   bool force_relay = false;
   std::chrono::seconds timeout{30};
@@ -168,6 +169,8 @@ private:
   uint32_t preview_request_ = 0, preview_ack_ = 0;
   bool control_ = false, preview_supported_ = false, resolution_ = false;
   bool high_frame_rate_ = false, fps15_ = false, bandwidth_ = false, text_supported_ = false;
+  // CrossDesk-Unlimited host: accepts 165/240/300 fps preview rates.
+  bool unlimited_frame_rate_ = false;
   bool preview_accepted_ = false;
   HostPlatform host_platform_ = HostPlatform::Unknown;
   RemoteDisplayCatalog catalog_;

@@ -195,6 +195,7 @@ void ResetHostInfo(HostInfo& info) {
   info.supports_video_settings = false;
   info.supports_microphone = false;
   info.supports_high_frame_rate = false;
+  info.supports_unlimited_frame_rate = false;
   info.supports_video_codec_status = false;
   info.supports_text_input = false;
   info.supports_text_focus = false;
@@ -641,6 +642,7 @@ json wire::ActionJson(const RemoteAction& action) {
           {"supports_video_settings", action.i.supports_video_settings},
           {"supports_microphone", action.i.supports_microphone},
           {"supports_high_frame_rate", action.i.supports_high_frame_rate},
+          {"supports_unlimited_frame_rate", action.i.supports_unlimited_frame_rate},
           {"supports_video_codec_status", action.i.supports_video_codec_status},
           {"supports_text_input", action.i.supports_text_input},
           {"supports_text_focus", action.i.supports_text_focus},
@@ -1174,6 +1176,8 @@ bool RemoteAction::FromJson(const std::string& json_string,
             host_info_object.value("supports_relative_mouse", false);
         output.i.supports_high_frame_rate =
             host_info_object.value("supports_high_frame_rate", false);
+        output.i.supports_unlimited_frame_rate =
+            host_info_object.value("supports_unlimited_frame_rate", false);
         output.i.supports_video_settings =
             host_info_object.value("supports_video_settings", false);
         output.i.supports_microphone = host_info_object.value("supports_microphone", false);

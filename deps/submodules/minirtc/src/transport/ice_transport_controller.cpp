@@ -958,9 +958,8 @@ int IceTransportController::SendVideo(const MiniRtcVideoFrame* video_frame,
   const bool detail_candidate = gap_ms >= 45 && gap_ms <= 250 &&
       media_config_.UseDesktopRealtimeRateControl();
   context->last_capture_time = capture_ms;
-  // Encoder minimum rates must not defeat an exhausted transport allocation.
-  if (context->desired_target_bitrate && *context->desired_target_bitrate <= 0)
-    return 0;
+  // CrossDesk-Unlimited: the transport allocation never suppresses captures,
+  // even before the first per-stream allocation has been published.
 
   // ICE can become usable before DTLS has installed the SRTP sessions. Do not
   // copy, encode or queue video while the pacer is unable to send it. Keep
@@ -973,10 +972,9 @@ int IceTransportController::SendVideo(const MiniRtcVideoFrame* video_frame,
   if (task_queue_encode_) {
     const auto& startup = context->startup;
     const int64_t now_ms = clock_->CurrentTimeMs();
-    if (now_ms < startup.guard_until_ms) return 0;
     // CrossDesk-Unlimited: admission always runs at the configured maximum
-    // frame rate. The startup settle (8 fps) and retry (30 fps) caps are
-    // intentionally removed.
+    // frame rate. The startup guard, startup settle (8 fps) and retry (30 fps)
+    // caps are intentionally removed.
     int admission_fps = media_config_.max_frame_rate;
     VideoSendDiagnostics::AdmissionSample sample{
         0, 0, context->fec_protection.media_bitrate_bps, admission_fps,
@@ -987,9 +985,6 @@ int IceTransportController::SendVideo(const MiniRtcVideoFrame* video_frame,
           now_ms, VideoSendDiagnostics::SkipReason::kCadence, sample);
       return 0;
     }
-    if (context->awaiting_keyframe &&
-        now_ms < context->oversized_frame_retry_after_ms)
-      return 0;
     context->capture_input_frame_total.fetch_add(1,
                                                  std::memory_order_relaxed);
     bool keyframe_pending = b_force_i_frame_.load() || context->awaiting_keyframe;
@@ -1006,13 +1001,13 @@ int IceTransportController::SendVideo(const MiniRtcVideoFrame* video_frame,
       // Every admitted capture proceeds to the encoder; no frame is discarded
       // for bitrate, congestion or frame-rate reasons.
       (void)sample;
+      (void)keyframe_pending;
     }
     if (media_config_.video_content_type == MiniRtcVideoContentTypeScreenContent &&
         paced_sender_) {
       const auto backlog = paced_sender_->GetVideoBacklog();
-      // Coalesce refreshes until the preceding IDR has left the pacer.
-      if (backlog.keyframe_ssrc && backlog.keyframe_ssrc == context->ssrc.value_or(0) &&
-          (keyframe_pending || now_ms < startup.recovery_until_ms)) return 0;
+      // CrossDesk-Unlimited: pacer backlog never rejects or coalesces frames.
+      // The admission metrics stay as diagnostics only.
       const bool expected_queue_full =
           backlog.remaining >= TimeDelta::Millis(kDesktopFrameAdmissionQueueMs);
       const bool oldest_packet_expired =
@@ -1023,28 +1018,13 @@ int IceTransportController::SendVideo(const MiniRtcVideoFrame* video_frame,
           clock_->CurrentTimeMs(), expected_queue_full || oldest_packet_expired,
           backlog.remaining.ms(), backlog.oldest.ms(), sample);
       if (expected_queue_full || oldest_packet_expired) {
-        // CrossDesk-Unlimited: pacer backlog no longer rejects frames. Keep
-        // the counters for diagnostics only and admit the frame anyway.
         context->RecordPacerRejection(expected_queue_full,
                                       oldest_packet_expired);
       }
     }
 
-    // Bound copies to one waiting frame per stream. Simultaneous monitor
-    // captures must each get a turn on the shared encoder queue.
-    if (context->queued_frame) {
-      context->encode_queue_dropped_frame_total.fetch_add(
-          1, std::memory_order_relaxed);
-      // Avoid copying during ordinary backpressure. After a stall keep
-      // the most recent matching capture, never the picture in flight.
-      const auto& queued = *context->queued_frame;
-      if (!media_config_.UseDesktopRealtimeRateControl() ||
-          capture_ms - queued.queued_ms < 100 ||
-          queued.settings != context->video_settings_generation ||
-          queued.frame.Width() != video_frame->width ||
-          queued.frame.Height() != video_frame->height)
-        return 0;
-    }
+    // CrossDesk-Unlimited: a busy encoder queue no longer drops the newest
+    // capture. The waiting slot is overwritten below so the latest frame wins.
 
 #if SPDLOG_ACTIVE_LEVEL <= SPDLOG_LEVEL_DEBUG
     using StageClock = std::chrono::steady_clock;
@@ -1193,19 +1173,9 @@ int IceTransportController::SendVideo(const MiniRtcVideoFrame* video_frame,
         // was waiting. Its enqueue also satisfies a FIR already consumed by
         // this input. New requests in force_i_frame_streams_ stay pending.
         if (context->last_keyframe_enqueue_us != last_keyframe) {
-          if (!source_changed && context->startup.pixel_limit) return;
-          // Admission ran before the previous encode published its IDR.
-          // The pacer posts packets asynchronously, so its queue snapshot
-          // may still be empty. Check the actual refresh cost before
-          // encoding a stale input into the new reference chain.
-          const auto bps = context->last_keyframe_allocation_bps;
-          const auto bytes = context->video_rate_control.last_keyframe_bytes();
-          if (!source_changed && !force_i_frame && self->paced_sender_ &&
-              self->media_transport_ready_.load() && bps > 0 &&
-              self->media_config_.video_content_type ==
-                  MiniRtcVideoContentTypeScreenContent &&
-              int64_t(bytes) * 8000 >= bps * kDesktopFrameAdmissionQueueMs)
-            return;
+          // CrossDesk-Unlimited: a queued input is no longer discarded when
+          // the preceding keyframe was large; it simply loses its pending
+          // force-keyframe flag and encodes as a normal frame.
           force_i_frame = false;
         }
         // Don't carry a single driver pause into the next second's p95.

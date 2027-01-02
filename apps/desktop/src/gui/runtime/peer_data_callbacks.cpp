@@ -255,10 +255,12 @@ void PeerEventHandler::OnReceiveDataBuffer(
         accepted = MiniRtcUpdateVideoResolution(bound_peer, wire_id.data(),
                                          wire_id.size(), subscription->width,
                                          subscription->height) == 0;
+      // CrossDesk-Unlimited: a controller requesting fps=0 (e.g. a legacy
+      // viewer that is minimized) can no longer pause the host video stream.
       if (accepted)
         accepted =
             MiniRtcSetVideoSendPaused(bound_peer, wire_id.data(), wire_id.size(),
-                               subscription->fps == 0) == 0;
+                               false) == 0;
       if (accepted)
         accepted =
             MiniRtcSetAudioSendPaused(bound_peer, wire_id.data(), wire_id.size(),
@@ -817,6 +819,8 @@ void PeerEventHandler::OnReceiveDataBuffer(
         props->preview_resolution_supported_ =
             remote_action.i.supports_deskhub_resolution;
         props->high_frame_rate_supported_ = remote_action.i.supports_high_frame_rate;
+        props->unlimited_frame_rate_supported_ =
+            remote_action.i.supports_unlimited_frame_rate;
         if (restore_settings) {
           const auto next_id = props->video_settings_.request_id + 1;
           const auto saved = runtime->remote_display_settings_.GetVideoSettings(
@@ -830,6 +834,12 @@ void PeerEventHandler::OnReceiveDataBuffer(
         if (!props->high_frame_rate_supported_) {
           props->video_settings_.frame_rate = std::min(60, props->video_settings_.frame_rate);
           props->applied_video_settings_.frame_rate = std::min(60, props->applied_video_settings_.frame_rate);
+        } else if (!props->unlimited_frame_rate_supported_) {
+          // Legacy 1.7.14 host rejects rates above 144 at JSON parse time, so
+          // clamp outgoing settings and preview subscriptions for it.
+          props->video_settings_.frame_rate = std::min(144, props->video_settings_.frame_rate);
+          props->applied_video_settings_.frame_rate =
+              std::min(144, props->applied_video_settings_.frame_rate);
         }
         props->preview_fps15_supported_ = remote_action.i.supports_deskhub_fps15;
         props->preview_bandwidth_supported_ = remote_action.i.supports_deskhub_bandwidth;

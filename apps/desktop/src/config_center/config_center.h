@@ -277,9 +277,11 @@ class ConfigCenter {
 
   LANGUAGE language_ = LANGUAGE::SYSTEM;
   std::atomic<ThemePreference> theme_preference_{ThemePreference::system};
-  CONNECTION_MODE connection_mode_ = CONNECTION_MODE::DEVICE_ID;
+  // CrossDesk-Unlimited: default to direct-IP only so the app does NOT log in
+  // to the vendor signaling server (api.crossdesk.cn) out of the box.
+  CONNECTION_MODE connection_mode_ = CONNECTION_MODE::DIRECT_IP;
   bool enable_ip_direct_ = true;
-  std::atomic<bool> ip_direct_only_{false};
+  std::atomic<bool> ip_direct_only_{true};
   std::atomic<bool> desktop_realtime_rate_control_{true};
   VIDEO_ENCODE_FORMAT video_encode_format_ = VIDEO_ENCODE_FORMAT::H265;
   TURN_MODE turn_mode_ = TURN_MODE::AUTO_UDP_TCP;
@@ -320,7 +322,8 @@ class ConfigCenter {
   std::atomic<bool> roughtime_enabled_{false};
   std::atomic<bool> trusted_devices_only_{false};
   std::atomic<bool> save_remote_previews_{true};
-  std::atomic<bool> pause_video_when_minimized_{true};
+  // CrossDesk-Unlimited: minimized never pauses video (matches Load default).
+  std::atomic<bool> pause_video_when_minimized_{false};
   std::atomic<bool> use_remote_cursor_{true};
   std::atomic<bool> clipboard_sync_enabled_{true};
   std::atomic<bool> swap_macos_ctrl_cmd_{true};

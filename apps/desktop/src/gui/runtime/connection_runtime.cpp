@@ -255,6 +255,10 @@ void GuiRuntime::UpdateDetachedPresence(bool other_session_online) {
 
 void GuiRuntime::HandleConnectionStatusChange() {
   if (!IdConnectionsAllowed() || !HasRegistration()) return;
+  // CrossDesk-Unlimited: the periodic "recent connections presence" report
+  // (device id list, refreshed every 30 s) is only sent to a self-hosted
+  // signaling server, never to the public vendor server.
+  if (!config_center_->IsSelfHosted()) return;
   MiniRtcPeerPtr* presence_peer = nullptr;
   const char* user = client_id_;
 #ifdef _WIN32

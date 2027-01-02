@@ -592,13 +592,9 @@ class WmfVideoEncoder::Impl : public WmfTransform {
     MFSetAttributeSize(output.Get(), MF_MT_FRAME_SIZE, config_.init_width,
                        config_.init_height);
     quality_fps_limit_ = 0;
-    const auto preference = config_.video_degradation_preference;
-    if (applied_tuning && quick_sync_desktop_ && cadence_changes_supported_ &&
-        (preference == MiniRtcVideoDegradationPreferenceMaintainResolution ||
-         (preference == MiniRtcVideoDegradationPreferenceBalanced && codec_ == VideoCodecType::H265))) {
-      quality_fps_limit_ = FrameRateForBitrate(config_.init_bitrate);
-      if (quality_fps_limit_ < config_.max_frame_rate) *applied_tuning = true;
-    }
+    // CrossDesk-Unlimited: the Quick Sync bitrate-driven frame-rate ceiling is
+    // removed; the encoder always runs at config_.max_frame_rate.
+    (void)applied_tuning;
     const int fps = codec_ == VideoCodecType::AV1
         ? config_.av1_level.FrameRate(config_.init_width, config_.init_height, config_.max_frame_rate)
         : FrameRateCeiling();

@@ -5,13 +5,21 @@
 </div>
 
 > **CrossDesk-Unlimited (unofficial personal fork)**
-> All frame-rate throttling, budget-driven frame dropping, idle refresh
-> throttling, minimized/invisible pause and bandwidth-budget caps (MiniRTC
-> BWE/cwnd/pacer caps included) have been removed: sessions always target the
-> maximum frame rate and 1 Gbps budgets. Frame-rate tiers were extended to
-> 30 / 60 / 120 / 144 / 165 / 240 / 300 fps (default and host capture at 300).
-> MiniRTC is vendored in-tree (no git submodule). Release artifacts are
-> unsigned and published to GitHub only.
+> All frame-rate throttling, frame dropping and bandwidth-budget limits are
+> removed on every transport (native and browser/WebRTC): sessions always run
+> at the maximum frame rate (tiers 30 / 60 / 120 / 144 / 165 / 240 / 300, default
+> 300) with 1 Gbps budgets, no encoder frame skipping, no rate-based frame
+> drops, no static-desktop idle throttling and no minimized/invisible pause.
+> Privacy hardening: the fork defaults to direct-IP only (no automatic login
+> to the public api.crossdesk.cn signaling server), never contacts
+> version.crossdesk.cn (in-app update checks are disabled when no update
+> signing key is built in), and only uses announcement / presence reporting
+> with a self-hosted server. Legacy 1.7.14 hosts are detected via the
+> supports_unlimited_frame_rate capability and receive clamped 144 fps requests.
+> Windows helpers restrict their named pipes to SYSTEM/Administrators/the
+> session user and validate caller binaries. MiniRTC is vendored in-tree
+> (no git submodule). Release artifacts are unsigned and published to GitHub
+> only.
 
 <div align="center">
 

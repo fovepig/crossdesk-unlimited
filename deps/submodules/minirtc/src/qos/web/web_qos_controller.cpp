@@ -276,16 +276,17 @@ WebQosController::Budget WebQosController::Update(int64_t now_ms,
   // Ten-millisecond Opus packets include substantial per-packet overhead.
   // Bound audio too on very weak links so it cannot starve screen updates.
   budget_.audio_bps = std::min(96000, budget_.network_bps * 2 / 5);
-  // Reserve audio/control and RTP/SRTP overhead + retransmissions. Video can
-  // fall below the old 1 Mbit/s encoder default on constrained connections.
-  budget_.video_bps = std::max(
-      16000, static_cast<int>(budget_.network_bps * 0.85) - budget_.audio_bps);
-  budget_.max_fps = budget_.video_bps < 250000   ? 10
-                    : budget_.video_bps < 700000 ? 20
-                    : budget_.video_bps < 1800000 ? 30
-                                                : kMaxFrameRate;
-  if (budget_.decode_scale < 0.75)
-    budget_.max_fps = std::min(budget_.max_fps, 30);
+  // CrossDesk-Unlimited: the browser session publishes no bandwidth or frame
+  // rate budget. REMB/RR, loss and decoder telemetry still update the
+  // estimator state above, but the budget handed to the sender is always the
+  // maximum link ceiling at the maximum frame rate with no spatial scaling.
+  budget_.network_bps = max_network_bps_;
+  budget_.receiver_bps = 0;
+  budget_.video_bps = max_network_bps_;
+  budget_.audio_bps = std::min(96000, max_network_bps_ * 2 / 5);
+  budget_.max_fps = kMaxFrameRate;
+  budget_.decode_scale = 1.0;
+  budget_.keyframe_scale = 1.0;
   last_update_ms_ = now_ms;
   return budget_;
 }

@@ -302,22 +302,22 @@ void Quality(SessionOptions &options, const std::string &name) {
     options.quality = 0;
     options.preview_width = 640;
     options.preview_height = 360;
-    options.max_bitrate_bps = 1000000;
+    options.max_bitrate_bps = 0;  // CrossDesk-Unlimited: no bitrate limit
   } else if (name == "balanced") {
     options.quality = 1;
     options.preview_width = 1280;
     options.preview_height = 720;
-    options.max_bitrate_bps = 2500000;
+    options.max_bitrate_bps = 0;  // CrossDesk-Unlimited: no bitrate limit
   } else if (name == "high") {
     options.quality = 2;
     options.preview_width = 1920;
     options.preview_height = 1080;
-    options.max_bitrate_bps = 6000000;
+    options.max_bitrate_bps = 0;  // CrossDesk-Unlimited: no bitrate limit
   } else if (name == "ultra") {
     options.quality = 2;
     options.preview_width = 3840;
     options.preview_height = 2160;
-    options.max_bitrate_bps = 12000000;
+    options.max_bitrate_bps = 0;  // CrossDesk-Unlimited: no bitrate limit
   } else
     throw std::invalid_argument("quality must be low, balanced, high or ultra");
 }

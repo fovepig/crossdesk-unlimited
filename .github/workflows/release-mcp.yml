@@ -21,10 +21,10 @@ jobs:
     outputs:
       dry_run: ${{ steps.release.outputs.dry_run }}
     steps:
-      - uses: actions/checkout@v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           package-manager-cache: false
@@ -36,7 +36,7 @@ jobs:
           python3 scripts/version.py check mcp
           node apps/mcp/scripts/release-npm.cjs plan
       # Persist the selected mode before building so retries can find this run.
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: release-plan-${{ steps.release.outputs.dry_run == 'false' && 'publish' || 'preview' }}
           path: apps/mcp/package.json
@@ -52,14 +52,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: actions/download-artifact@v7.0.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: mcp-package
           path: ${{ runner.temp }}/mcp-release
@@ -79,11 +79,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     steps:
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
           package-manager-cache: false
-      - uses: actions/download-artifact@v7.0.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: mcp-package
           path: ${{ runner.temp }}/mcp-release
@@ -110,16 +110,16 @@ jobs:
       group: npm-mcp-publish
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           package-manager-cache: false
       - name: Install npm with Trusted Publishing support
         run: npm install --global npm@12.2.1 --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v7.0.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: mcp-package
           path: ${{ runner.temp }}/mcp-release
@@ -129,7 +129,7 @@ jobs:
           RELEASE_ARTIFACTS: ${{ runner.temp }}/mcp-release
           RELEASE_RESULT: ${{ runner.temp }}/release-result.json
         run: node apps/mcp/scripts/release-npm.cjs publish "$RELEASE_ARTIFACTS"
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: release-result-${{ github.run_attempt }}
           path: ${{ runner.temp }}/release-result.json

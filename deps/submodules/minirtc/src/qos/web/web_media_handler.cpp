@@ -237,6 +237,12 @@ WebQosController::Budget WebMediaHandler::Budget(uint32_t ssrc) {
       budget.keyframe_scale = it->second.keyframe_scale;
     }
   }
+  // CrossDesk-Unlimited: per-stream receiver-pressure scales and the fair
+  // share between active streams are ignored; every stream gets the ceiling.
+  budget.video_bps = budget_.video_bps;
+  budget.max_fps = kMaxVideoFrameRate;
+  budget.decode_scale = 1.0;
+  budget.keyframe_scale = 1.0;
   return budget;
 }
 

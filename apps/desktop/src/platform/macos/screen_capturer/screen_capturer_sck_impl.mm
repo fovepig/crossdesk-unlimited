@@ -152,6 +152,7 @@ static int CopyCapturedPixelBufferToNv12(void *owner, uint8_t *destination,
 - (void)releaseCapturer;
 - (void)privacyCoversChanged:(NSNotification*)notification;
 - (void)scheduleHealthCheck:(uint64_t)session;
+- (void)scheduleIdleRefresh:(uint64_t)session;
 - (void)configurationFinished:(SCStream*)stream generation:(uint64_t)generation
                      revision:(uint64_t)revision complete:(BOOL)complete
                 configuration:(SCStreamConfiguration*)configuration error:(NSError*)error;
@@ -244,6 +245,9 @@ class ScreenCapturerSckImpl : public ScreenCapturer {
                              NSError* error);
   void RetryPrivacyFilter();
   bool CheckCaptureHealth(uint64_t session);
+  // CrossDesk-Unlimited: high-frequency static-desktop refresh, decoupled from
+  // the one-second recovery health check.
+  bool IdleRefreshTick(uint64_t session);
   void CaptureConfigurationChanged() { StartOrReconfigureCapturer(); }
   struct Probe {
     std::atomic<bool> done{false};
@@ -744,6 +748,7 @@ int ScreenCapturerSckImpl::Start(bool show_cursor) {
     native_output_logged_ = false;
   }
   [helper scheduleHealthCheck:session];
+  [helper scheduleIdleRefresh:session];
   StartOrReconfigureCapturer();
   return 0;
 }
@@ -1354,6 +1359,32 @@ bool ScreenCapturerSckImpl::CheckCaptureHealth(uint64_t session) {
   return true;
 }
 
+bool ScreenCapturerSckImpl::IdleRefreshTick(uint64_t session) {
+  // CrossDesk-Unlimited: while ScreenCaptureKit is running but the desktop is
+  // static (no new frame), re-deliver the last captured image at the idle
+  // refresh interval (2 ms) so the stream can sustain the configured maximum
+  // frame rate. Previously this only ran inside the 1 s health check.
+  __attribute__((objc_precise_lifetime)) id image = nil;
+  cb_desktop_data callback;
+  std::string stream_id;
+  {
+    std::lock_guard lock(lock_);
+    if (!capture_requested_ || session != capture_session_) return false;
+    const auto now = Clock::now();
+    if (stream_running_ && !configuration_in_flight_ && !awaiting_recovery_filter_ &&
+        idle_image_ && now - last_delivery_ >= kIdleRefreshInterval &&
+        applied_filter_revision_ == GetMacPrivacyCaptureState().revision) {
+      image = idle_image_;
+      callback = _on_data;
+      stream_id = FrameStream();
+      if (stream_id.empty()) image = nil;
+      last_delivery_ = now;
+    }
+  }
+  if (image) DeliverPixelBuffer(callback, stream_id, (__bridge CVPixelBufferRef)image);
+  return true;
+}
+
 void ScreenCapturerSckImpl::CaptureStopped(SCStream* source, NSError* error) {
   if (!source) return;
   // The system's explicit Stop Sharing action cancels capture until the next
@@ -1521,6 +1552,16 @@ void ScreenCapturerSckImpl::StartOrReconfigureCapturer() {
     std::lock_guard<std::mutex> lock(self->_capturer_lock);
     if (self->_capturer && self->_capturer->CheckCaptureHealth(session))
       [self scheduleHealthCheck:session];
+  });
+}
+- (void)scheduleIdleRefresh:(uint64_t)session {
+  // CrossDesk-Unlimited: static-desktop refresh at kIdleRefreshInterval.
+  const int64_t delay_ns = static_cast<int64_t>(ScreenCapturer::kIdleRefreshInterval.count()) *
+                           NSEC_PER_MSEC;
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay_ns), _completion_queue, ^{
+    std::lock_guard<std::mutex> lock(self->_capturer_lock);
+    if (self->_capturer && self->_capturer->IdleRefreshTick(session))
+      [self scheduleIdleRefresh:session];
   });
 }
 - (void)screenParametersChanged:(NSNotification*)notification {

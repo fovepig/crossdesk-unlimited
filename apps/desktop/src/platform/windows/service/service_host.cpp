@@ -844,6 +844,60 @@ SasResult SendSasNow() {
   return result;
 }
 
+// CrossDesk-Unlimited: the service pipe is restricted to SYSTEM, Administrators
+// and the user logged on to the active console session. Upstream granted
+// every authenticated user (AU) read/write access.
+bool ExtractTokenUserSid(HANDLE token, std::wstring* sid_out) {
+  DWORD size = 0;
+  GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+  if (size == 0) return false;
+  std::vector<unsigned char> buffer(size);
+  if (!GetTokenInformation(token, TokenUser, buffer.data(), size, &size))
+    return false;
+  LPWSTR sid_string = nullptr;
+  if (!ConvertSidToStringSidW(
+          reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid_string))
+    return false;
+  *sid_out = sid_string ? sid_string : L"";
+  if (sid_string) LocalFree(sid_string);
+  return !sid_out->empty();
+}
+
+std::wstring ConsoleSessionUserSidString() {
+  std::wstring sid;
+  const DWORD session_id = WTSGetActiveConsoleSessionId();
+  if (session_id == 0xFFFFFFFF) return sid;
+  HANDLE user_token = nullptr;
+  if (WTSQueryUserToken(session_id, &user_token) && user_token) {
+    ExtractTokenUserSid(user_token, &sid);
+    CloseHandle(user_token);
+  }
+  return sid;
+}
+
+bool IsAllowedServicePipeCaller(DWORD pid) {
+  if (pid == 0) return false;
+  HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+  if (process == nullptr) return false;
+  wchar_t image[MAX_PATH * 4] = {0};
+  DWORD length = static_cast<DWORD>(sizeof(image) / sizeof(image[0]));
+  const bool ok = QueryFullProcessImageNameW(process, 0, image, &length) != 0;
+  CloseHandle(process);
+  if (!ok || length == 0) return false;
+  wchar_t self[MAX_PATH * 4] = {0};
+  const DWORD self_length = GetModuleFileNameW(
+      nullptr, self, static_cast<DWORD>(sizeof(self) / sizeof(self[0])));
+  if (self_length == 0 || self_length >= sizeof(self) / sizeof(self[0]))
+    return false;
+  const std::filesystem::path caller_path(image);
+  const std::filesystem::path self_path(std::wstring(self, self_length));
+  if (caller_path.parent_path() != self_path.parent_path()) return false;
+  const std::wstring name = caller_path.filename().wstring();
+  return _wcsicmp(name.c_str(), L"crossdesk.exe") == 0 ||
+         _wcsicmp(name.c_str(), L"crossdesk_session_helper.exe") == 0 ||
+         _wcsicmp(name.c_str(), L"crossdesk_service.exe") == 0;
+}
+
 struct PipeSecurityAttributes {
   PipeSecurityAttributes() = default;
   ~PipeSecurityAttributes() {
@@ -853,9 +907,11 @@ struct PipeSecurityAttributes {
   }
 
   bool Initialize() {
-    constexpr wchar_t kPipeSddl[] = L"D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;AU)";
+    std::wstring pipe_sddl = L"D:(A;;GA;;;SY)(A;;GA;;;BA)";
+    const std::wstring sid = ConsoleSessionUserSidString();
+    if (!sid.empty()) pipe_sddl += L"(A;;GA;;;" + sid + L")";
     if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            kPipeSddl, SDDL_REVISION_1, &security_descriptor_, nullptr)) {
+            pipe_sddl.c_str(), SDDL_REVISION_1, &security_descriptor_, nullptr)) {
       return false;
     }
 
@@ -1509,10 +1565,17 @@ void CrossDeskServiceHost::IpcServerLoop() {
             GetTickCount64() + 1000, &bytes_read, &transfer_error) &&
         bytes_read > 0) {
       ULONG client_session_id = 0xFFFFFFFF;
+      ULONG client_pid = 0;
       // Obtain identity from Windows, never from caller-supplied JSON. A GUI
       // left in an RDP session must not control a different console session.
+      // CrossDesk-Unlimited: also require a CrossDesk binary from the same
+      // installation directory as the service.
+      const bool client_ok =
+          GetNamedPipeClientSessionId(pipe, &client_session_id) &&
+          GetNamedPipeClientProcessId(pipe, &client_pid) &&
+          IsAllowedServicePipeCaller(client_pid);
       const std::string response =
-          GetNamedPipeClientSessionId(pipe, &client_session_id)
+          client_ok
               ? HandleIpcCommand(std::string(buffer, buffer + bytes_read),
                                   client_session_id, pipe)
               : BuildErrorJson("client_session_query_failed", GetLastError());

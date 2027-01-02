@@ -6184,14 +6184,18 @@ void GuiApplication::UpdateLocalization() {
 }
 
 void GuiApplication::SyncAnnouncements() {
-  if (IdConnectionsAllowed() && signal_connected_) {
+  // CrossDesk-Unlimited: the vendor announcement push channel is only used
+  // with a self-hosted signaling server, never with the public server.
+  const bool announcements_allowed =
+      IdConnectionsAllowed() && config_center_->IsSelfHosted();
+  if (announcements_allowed && signal_connected_) {
     announcements_.Configure(params_.signal_server_ip,
                              params_.signal_server_port, client_id_);
   }
   const auto request = announcements_.TakePendingRequest();
   if (!request.is_null()) {
     const auto payload = request.dump();
-    if (!IdConnectionsAllowed() || !HasRegistration() ||
+    if (!announcements_allowed || !HasRegistration() ||
         SendRegistrationMessage(payload.data(), payload.size()) != 0)
       announcements_.Failed(request["request_id"]);
   }
@@ -14380,53 +14384,25 @@ void GuiApplication::SyncGallery() {
         if (props->wall_managed_)
           wall.stream_settings.ApplyFrameRate(demand, props->preview_fps15_supported_);
         if (!props->high_frame_rate_supported_) demand.frame_rate = std::min(demand.frame_rate, 60);
+        // Legacy hosts (without the unlimited-frame-rate capability) reject
+        // frame rates above 144 at JSON parse time; clamp for them only.
+        if (!props->unlimited_frame_rate_supported_)
+          demand.frame_rate = std::min(demand.frame_rate, 144);
         const bool needs_sync = props->preview_needs_sync_.exchange(false);
-        // CrossDesk-Unlimited: hidden/miminized views keep their video stream
+        // CrossDesk-Unlimited: hidden/minimized views keep their video stream
         // running; no demand.fps = 0 pause is sent for invisible previews.
-        if (props->preview_resolution_supported_) {
-          const auto wall_viewport = !preview_ids.count(gallery_id)
-              ? gallery::PreviewResolution{}
-              : ui_->gallery_focus == gallery_id ? gallery_viewport
-                                        : gallery_preview_viewport;
-          const auto resolution = props->preview_resolution_.Update(
-              wall.stream_settings.Resolution(
-                  props->wall_managed_, wall_viewport,
-                  stream_visible ? gallery::PreviewResolution::Viewport(
-                      view->window->get_video_area_width(), view->window->get_video_area_height(),
-                      view->window->window().scale_factor()) : gallery::PreviewResolution{}),
-              now, needs_sync);
-          demand.version = 2;
-          demand.width = resolution.width;
-          demand.height = resolution.height;
-        }
-        gallery::PreviewBandwidthDemand bandwidth;
-        if (props->preview_bandwidth_supported_) {
-          demand.max_bitrate_bps = 0;
-          if (props->wall_managed_ && demand.fps > 0) {
-            bandwidth = {
-                demand.width, demand.height,
-                demand.fps == 60 ? std::max(1, demand.frame_rate) : demand.fps,
-                static_cast<MiniRtcVideoQuality>(demand.quality),
-                stream_visible || (visible && ui_->gallery_focus == gallery_id)};
-          }
-        }
-        bandwidth_demands.push_back(bandwidth);
+        // Resolution is not capped to the tile/viewport: the preview stream
+        // stays at the source resolution (no version 2 width/height request).
+        // Bitrate is never capped either: 0 tells the host "no per-peer limit".
+        (void)gallery_viewport;
+        (void)gallery_preview_viewport;
+        (void)stream_visible;
+        demand.max_bitrate_bps = 0;
         pending_previews.push_back({props, demand, needs_sync, primary_visible, primary_presented});
       }
     }
   }
-  // CrossDesk-Unlimited: the allocator ignores its budget and returns each
-  // stream's full demand, so no preview stream is capped or paused.
-  const auto& allocations = ui_->gallery_bandwidth_allocator.Allocate(
-      bandwidth_demands, wall.stream_settings.bandwidth_mbps * 1'000'000);
   for (const auto& [props, slot] : legacy_refreshes) RequestDisplayKeyFrame(*props, slot);
-  for (size_t i = 0; i < pending_previews.size(); ++i) {
-    if (bandwidth_demands[i].fps == 0) continue;
-    auto& demand = pending_previews[i].demand;
-    // Quantize down to avoid resending subscriptions for sub-kbit rounding.
-    const int bitrate = allocations[i] / 1000 * 1000;
-    demand.max_bitrate_bps = bitrate;
-  }
   for (auto& pending : pending_previews) {
     auto& props = pending.props;
     auto& demand = pending.demand;

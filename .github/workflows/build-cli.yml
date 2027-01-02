@@ -44,15 +44,15 @@ jobs:
     env:
       XMAKE_VERSION: "3.1.1"
     steps:
-      - uses: actions/checkout@v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
           submodules: recursive
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
           package-manager-cache: false
-      - uses: actions/setup-python@v6.3.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.13"
       - name: Check shared CLI and MCP version
@@ -65,7 +65,7 @@ jobs:
           printf 'version=%s\n' "${ImageVersion:?Missing GitHub runner image version}" >> "$GITHUB_OUTPUT"
           # Keep installed packages separate from the project's build/config state.
           printf 'XMAKE_PKG_INSTALLDIR=%s/crossdesk-cli-packages\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - uses: xmake-io/github-action-setup-xmake@v1.2.5
+      - uses: xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a # v1.2.5
         with:
           xmake-version: ${{ env.XMAKE_VERSION }}
           actions-cache-folder: ${{ runner.temp }}/crossdesk-cli-xmake-toolchain
@@ -121,7 +121,7 @@ jobs:
       # same toolchain, build settings and local recipes/patches.
       - name: Restore native dependencies
         id: native-cache
-        uses: actions/cache/restore@v5.1.0
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ env.XMAKE_PKG_INSTALLDIR }}
           key: ${{ steps.dependency-key.outputs.key }}
@@ -134,7 +134,7 @@ jobs:
       # so failures in those later steps do not discard successfully installed dependencies.
       - name: Save native dependencies
         if: steps.native-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5.1.0
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ env.XMAKE_PKG_INSTALLDIR }}
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
@@ -148,7 +148,7 @@ jobs:
       - name: Package native program and npm entry
         id: cli-pack
         run: npm --prefix apps/cli run pack:npm
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: npm-${{ matrix.target }}
           path: build/npm/*.tgz
@@ -172,7 +172,7 @@ jobs:
             native_package_dir=$(cygpath -m "$native_package_dir")
           fi
           npm --prefix apps/mcp run pack:npm -- --native-package-dir "$native_package_dir"
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: crossdesk-mcp-${{ matrix.target }}
           path: build/npm-mcp/*.tgz

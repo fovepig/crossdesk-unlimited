@@ -14,7 +14,9 @@ namespace minirtc {
 namespace {
 
 constexpr int64_t kMinBitrateKeyFrameIntervalMs = 2000;
-constexpr int kMaxSvtBitrateBps = 100'000'000;
+// CrossDesk-Unlimited: raised from 100 Mbps so 1080p@120+ / 4K targets do not
+// make SetTargetBitrate reject every update.
+constexpr int kMaxSvtBitrateBps = 1'000'000'000;
 
 }  // namespace
 

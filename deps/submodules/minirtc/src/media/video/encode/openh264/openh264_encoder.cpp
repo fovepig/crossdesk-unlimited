@@ -104,12 +104,8 @@ int OpenH264Encoder::InitEncoderParams(int width, int height) {
               MiniRtcVideoDegradationPreferenceMaintainFrameRate
           ? LOW_COMPLEXITY
           : MEDIUM_COMPLEXITY;
-  // Frame-rate priority lowers resolution before the encoder is allowed to
-  // skip. Quality and balanced modes let rate control reduce temporal output
-  // before spending more bandwidth on every captured frame.
-  encoder_params_.bEnableFrameSkip =
-      video_degradation_preference_ !=
-      MiniRtcVideoDegradationPreferenceMaintainFrameRate;
+  // CrossDesk-Unlimited: the encoder rate controller may never skip frames.
+  encoder_params_.bEnableFrameSkip = false;
   encoder_params_.uiIntraPeriod = key_frame_interval_;
   encoder_params_.eSpsPpsIdStrategy = SPS_LISTING;
   encoder_params_.uiMaxNalSize = max_payload_size_;

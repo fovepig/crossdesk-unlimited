@@ -993,6 +993,9 @@ nlohmann::json GuiRuntime::BuildHostInformation(bool advertise_trust,
   action.i.supports_microphone = UserSessionFeaturesAvailable();
 #endif
   action.i.supports_high_frame_rate = ScreenCapturer::kSupportsHighFrameRate;
+  // CrossDesk-Unlimited: advertise the 165/240/300 fps tiers and 1 Gbps
+  // preview budgets so newer controllers do not clamp to the legacy 144 fps.
+  action.i.supports_unlimited_frame_rate = ScreenCapturer::kSupportsHighFrameRate;
   action.i.supports_video_codec_status = true;
   // Controller HostInfo is sent after the receive side has entered Connected.
   action.i.supports_cursor_image = advertise_trust;

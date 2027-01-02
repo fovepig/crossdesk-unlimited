@@ -61,13 +61,17 @@ void DataChannelTransport::SetVideoConfig(
     MiniRtcVideoDegradationPreference video_degradation_preference,
     bool desktop_realtime_rate_control) {
   video_quality_ = video_quality;
-  // Use a conservative fallback until the controller negotiates live settings.
-  media_config_.max_frame_rate =
-      video_frame_rate > 0 ? std::min(video_frame_rate, 30) : 30;
+  // CrossDesk-Unlimited: browser sessions run at the maximum frame rate with
+  // no degradation preference from the start; the upstream conservative 30 fps
+  // fallback is removed.
+  (void)video_frame_rate;
+  (void)video_degradation_preference;
+  media_config_.max_frame_rate = kMaxVideoFrameRate;
   video_frame_rate_limit_ = media_config_.max_frame_rate;
   media_config_.video_content_type = video_content_type;
   media_config_.desktop_realtime_rate_control = desktop_realtime_rate_control;
-  media_config_.video_degradation_preference = video_degradation_preference;
+  media_config_.video_degradation_preference =
+      MiniRtcVideoDegradationPreferenceMaintainResolution;
   media_config_.max_bitrate = video_content_type == MiniRtcVideoContentTypeScreenContent
       ? kMaxScreenEncoderBitrateBps : kDefaultMaxEncoderBitrateBps;
   media_config_.init_bitrate = media_config_.average_bitrate =
@@ -75,14 +79,10 @@ void DataChannelTransport::SetVideoConfig(
   media_config_.min_bitrate = 16000;
   media_config_.audio_fec_enabled = true;
   // Quality priority lets large desktop updates drain while capture is paused.
-  media_handler_->SetFrameDeadline(
-      video_degradation_preference ==
-              MiniRtcVideoDegradationPreferenceMaintainResolution
-          ? 1000
-          : 250);
+  media_handler_->SetFrameDeadline(1000);
   resolution_adapter_ = std::make_unique<ResolutionAdapter>(
       video_quality, media_config_.max_frame_rate, video_content_type,
-      video_degradation_preference);
+      media_config_.video_degradation_preference);
 }
 
 int DataChannelTransport::UpdateVideoSettings(
@@ -92,6 +92,10 @@ int DataChannelTransport::UpdateVideoSettings(
       !minirtc::IsLiveVideoFrameRate(frame_rate) ||
       preference > MiniRtcVideoDegradationPreferenceBalanced)
     return -1;
+  // CrossDesk-Unlimited: browser sessions always run at the maximum frame rate
+  // and keep native resolution, matching the native transport policy.
+  frame_rate = kMaxVideoFrameRate;
+  preference = MiniRtcVideoDegradationPreferenceMaintainResolution;
   std::future<int> result;
   {
     std::lock_guard settings_lock(video_settings_mutex_);
@@ -312,7 +316,8 @@ int DataChannelTransport::SendVideoFrame(const MiniRtcVideoFrame* video_frame,
     }
 
     auto budget = self->media_handler_->Budget(stream->ssrc_);
-    budget.video_bps = std::min(budget.video_bps, stream->video_limits_.max_bitrate);
+    // CrossDesk-Unlimited: browser-negotiated codec level bitrate caps are
+    // not applied (WebVideoLimits is fully bypassed in this fork).
     const auto now_ms = self->clock_->CurrentTimeMs();
     const bool keep_resolution =
         self->media_config_.video_degradation_preference ==

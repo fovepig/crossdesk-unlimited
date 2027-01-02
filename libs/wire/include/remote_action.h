@@ -249,6 +249,9 @@ struct HostInfo {
   bool supports_video_settings;
   bool supports_microphone;
   bool supports_high_frame_rate;
+  // CrossDesk-Unlimited: host accepts the 165/240/300 fps tiers (and >100 Mbps
+  // preview bitrate limits). Legacy hosts reject those values at parse time.
+  bool supports_unlimited_frame_rate;
   bool supports_video_codec_status;
   bool supports_text_input;
   bool supports_text_focus;
