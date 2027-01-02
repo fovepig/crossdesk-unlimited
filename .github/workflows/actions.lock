@@ -51,6 +51,7 @@ workflows:
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627'
         - 'softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65'
+        - 'xmake-io/github-action-setup-xmake@3a1a5dddfc7fa625d9a698738334bf55655a861a'
     '.github/workflows/check-versions.yml':
         - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
         - 'actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1'
